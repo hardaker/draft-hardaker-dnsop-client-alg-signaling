@@ -1,0 +1,190 @@
+---
+title: "DNS Client Algorithm Support Signaling"
+abbrev: "DNS Client Algorithm Support Signaling"
+category: standard
+
+docname: draft-hardaker-dnsop-client-alg-signaling
+submissiontype: IETF
+consensus: true
+v: 3
+area: "Operations and Management"
+workgroup: "Domain Name System Operations"
+keyword:
+ - DNS
+ - DNSSEC
+ - DoT
+venue:
+  group: "Domain Name System Operations"
+  type: "Working Group"
+  mail: "dnsop@ietf.org"
+  arch: "https://mailarchive.ietf.org/arch/browse/dnsop/"
+  github: "https://github.com/account/draft-..."
+
+author:
+  -
+    fullname: Wes Hardaker 
+    organization: Google, Inc.
+    email: ietf@hardakers.net
+  -
+    fullname: Roy Arends
+    organization: ICANN
+    email: roy.arends@icann.org
+  -
+    fullname: Sophie Schmieg
+    organization: Google, Inc.
+    email: sschmieg@google.com
+
+normative:
+
+informative:
+
+--- abstract
+
+DNSSEC validating resolvers have no secured mechanism for signaling
+which signing algorithms it can support checking.  Thus, DNSSEC
+authoritative zones are left to sign with and transmit signatures for
+all algorithms they may wish to support.  This is wasteful even with
+small algorithms, but will become even more wasteful when Post Quantum
+Cryptography algorithms are in use even though clients may not be able
+to verify data with them yet.  This document proposes that secure
+signaling of supported algorithms can be done over DNS over TLS (DoT)
+and itself can be used as a signal to the server about the likelihood
+that a resolver is recent enough to support PQC algorithms.
+
+--- middle
+
+# Introduction
+
+DNSSEC validating resolvers have no secured mechanism for signaling
+which signing algorithms it can support checking.  Thus, DNSSEC
+authoritative zones are left to sign with and transmit signatures for
+all algorithms they may wish to support.  This is wasteful even with
+small algorithms, but will become even more wasteful when Post Quantum
+Cryptography algorithms are in use even though clients may not be able
+to verify data with them yet. 
+
+This document proposes that secure signaling of supported algorithms
+can be done over DNS over TLS (DoT) (or generically DNS over a trusted
+path (DoX)) and itself can be used as a signal to the server about the
+likelihood that a resolver is recent enough to support PQC algorithms.
+
+# Terminology
+
+## Document terminology
+
+- DoX: DNS can be sent over a number of secured transports that
+  provide integrity protection and thus properly protect against
+  modification by a machine-in-the-middle.  These transports include
+  DNS over TLS, DNS over DTLS, DNS over QUIC, and DNS over HTTPS.
+  Collectively they are referred to as DoX in this document.
+  
+- PQC: Post Quantum Cryptography is a branch of cryptography being
+  developed that is not subject to attacks by quantum computers.  A
+  significant disadvantage of using them is their significant increase
+  in both key size and signature sizes.
+
+## Requirements notation
+
+   The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+   "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY",
+   and "OPTIONAL" in this document are to be interpreted as described
+   in BCP 14 {{RFC2119}} {{?RFC8174}} when, and only when, they appear
+   in all capitals, as shown here.
+
+# Assumptions
+
+The necessity of this specification depends on a number of assumptions.
+
+1. PQC algorithms will generate large signatures and are unlikely to
+   improve anytime soon, if ever.
+2. Most DNSSEC validating resolvers will need significant updates in
+   order to support PQC algorithms.
+3. Resolvers can now, or will soon, be able to support DoX to
+   authoritative servers.
+4. There may be multiple PQC algorithms eventually, which will all be
+   large.
+5. Some authoritative servers, at least, can support sending different
+   signed algorithms to clients requesting signed zone data.
+   
+# Signaling algorithm support
+
+When a validating resolver actually supports PQC algorithms and also
+supports DoX, then they can simply use DoX to transmit requests to an
+authoritative resolver.  If DNSSEC signatures are also to be obtained,
+by setting the DO bit in the request, then the parent will need to
+return significantly more bytes when transmitting both PQC DNSSEC keys
+and signatures.
+
+Because this overhead is expensive for both the client and the server,
+this specification defines a EDNS0 extension that allows a client to
+indicate which algorithms will be supported and used by the client.
+The server may then choose to send only DNSKEYs and signatures for
+those algorithms, thus reducing the required bandwidth.
+
+Servers supporting this specification MAY choose to only send DNSSEC
+protected records with PQC based algorithms when requests are received
+over a DoX channel.
+
+## EDNS0 option definition
+
+TBD
+
+ordering???
+
+# Examples
+
+Consider a zone Z being served by an authoritative server A.  Assume
+zone A is being signed by multiple algorithms: ECDSAP256SHA256 and
+ML-DSA-44.
+
+## Without this specification
+
+Without this specification, the server would not know whether a client
+could validate ML-DSA-44 signatures and would be forced to send answers
+containing both signatures in all responses.
+
+## Servers supporting this specification and clients not supporting this specification
+
+For clients transmitting requests over unprotected DNS channels (DNS
+over UDP or DNS over TCP), or even protected channels (DoX), but not
+including this EDNS0 extension, the authoritative server can choose to
+return zone data, keys and signatures for only the ECDSAP256SHA256
+algorithm.  This greatly decreases the operational bandwidth burden of
+the client and the server if we assume clients not supporting this
+specification also do not support PQC algorithms.
+
+## Both clients and servers supporting this specification
+
+If a client transmits its requests over DoX and includes this EDNS0
+extension with algorithms RSASHA256, ECDSAP256SHA256, MTL-ML-DSA-44, and
+ML-DSA-44 indicated, the authoritative server may now choose to send zone
+data signed by only ML-DSA-44 rather than all available keys and signatures.
+
+# Operational Considerations
+
+Because DoX channels themselves have significant overhead, especially
+when they are also using PQC algorithms, bandwidth usage will actually
+increase without ensuring session resumption is in use.  Thus, using
+the techniques in this document for sending a single request and then
+closing the connection is NOT RECOMMENDED.
+
+ 
+
+# Security Considerations
+
+
+
+# IANA Considerations
+
+TBD
+
+--- back
+
+# appendix if needed
+
+TBD
+
+# Acknowledgments
+{:numbered="false"}
+
+TBD
