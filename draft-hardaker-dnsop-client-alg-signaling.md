@@ -103,31 +103,30 @@ algorithms need be responded with.
 
 The necessity of this specification depends on a number of assumptions.
 
-1. PQC algorithms will generate large signatures and are unlikely to
-   improve anytime soon, if ever.
+1. PQC and potentially other algorithms will generate large signatures
+   and are unlikely to decrease anytime soon, if ever.
 2. Most DNSSEC validating resolvers will need significant updates in
-   order to support PQC algorithms.
+   order to support new PQC or other algorithms.
 3. Resolvers can now, or will soon, be able to support DoX to
-   authoritative servers.
-4. There may be multiple PQC algorithms eventually, which will all be
-   large.
+   authoritative servers {{?RFC9539}}.
+4. Eventually there may be multiple PQC algorithms, each requiring
+   large keys and signatures, which compounds this problem further.
 5. Some authoritative servers, at least, can support sending different
-   signed algorithms to clients requesting signed zone data.
+   responses containing different algorithms.
    
 # Signaling algorithm support
 
 When a validating resolver actually supports PQC algorithms and also
-supports DoX, then they can simply use DoX to transmit requests to an
-authoritative resolver.  If DNSSEC signatures are also to be obtained,
-by setting the DO bit in the request, then the parent will need to
-return significantly more bytes when transmitting both PQC DNSSEC keys
-and signatures.
+supports DoX, they can use DoX to transmit requests to an
+authoritative resolver.  If DNSSEC support has been signaled with the
+DO bit, then the parent will need to return significantly more bytes
+when transmitting PQC DNSSEC keys and signatures.
 
 Because this overhead is expensive for both the client and the server,
 this specification defines a EDNS0 extension that allows a client to
-indicate which algorithms will be supported and used by the client.
-The server may then choose to send only DNSKEYs and signatures for
-those algorithms, thus reducing the required bandwidth.
+indicate which DNSSEC algorithms they support and can verified.  The
+server may then choose to send only DNSKEYs and signatures for those
+algorithms, thus reducing the required bandwidth.
 
 Servers supporting this specification MAY choose to only send DNSSEC
 protected records with PQC based algorithms when requests are received
@@ -138,6 +137,10 @@ over a DoX channel.
 TBD
 
 ordering???
+
+# Effects On Caching
+
+This 
 
 # Examples
 
