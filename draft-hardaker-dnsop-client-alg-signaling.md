@@ -41,32 +41,40 @@ informative:
 --- abstract
 
 DNSSEC validating resolvers have no secured mechanism for signaling
-which signing algorithms it can support checking.  Thus, DNSSEC
-authoritative zones are left to sign with and transmit signatures for
-all algorithms they may wish to support.  This is wasteful even with
-small algorithms, but will become even more wasteful when Post Quantum
-Cryptography algorithms are in use even though clients may not be able
-to verify data with them yet.  This document proposes that secure
-signaling of supported algorithms can be done over DNS over TLS (DoT)
-and itself can be used as a signal to the server about the likelihood
-that a resolver is recent enough to support PQC algorithms.
+which signing algorithms it can verify.  Thus, DNSSEC authoritative
+zones are left to sign with and transmit signatures for potentially
+multiple algorithms at once.  This is creates wasteful bandwidth even
+when using DNSSEC algorithms with small keys and signatures,
+frequently causing fallback to more latent transport protocols.  This
+will become even more problematic when Post Quantum Cryptography (PQC)
+algorithms are in use, especially with clients that are unable to
+verify PQC signatures yet.  This document proposes a mechanism for
+secure signaling of supported algorithms when delivered over a secured
+transport, such as DNS over TLS (DoT). Implementations not sending
+this signal can be assumed to not having implemented PQC algorithms
+and only smaller keys and algorithms need be responded with. 
 
 --- middle
 
 # Introduction
 
-DNSSEC validating resolvers have no secured mechanism for signaling
-which signing algorithms it can support checking.  Thus, DNSSEC
-authoritative zones are left to sign with and transmit signatures for
-all algorithms they may wish to support.  This is wasteful even with
-small algorithms, but will become even more wasteful when Post Quantum
-Cryptography algorithms are in use even though clients may not be able
-to verify data with them yet. 
+(ed: this matches the abstract exactly at this point)
 
-This document proposes that secure signaling of supported algorithms
-can be done over DNS over TLS (DoT) (or generically DNS over a trusted
-path (DoX)) and itself can be used as a signal to the server about the
-likelihood that a resolver is recent enough to support PQC algorithms.
+DNSSEC validating resolvers have no secured mechanism for signaling
+which signing algorithms it can verify.  Thus, DNSSEC authoritative
+zones are left to sign with and transmit signatures for potentially
+multiple algorithms at once.  This is creates wasteful bandwidth even
+when using DNSSEC algorithms with small keys and signatures,
+frequently causing fallback to more latent transport protocols.  This
+will become even more problematic when Post Quantum Cryptography (PQC)
+algorithms are in use, especially with clients that are unable to
+verify PQC signatures yet.
+
+This document proposes a mechanism for secure signaling of supported
+algorithms when delivered over a secured transport, such as DNS over
+TLS (DoT). Implementations not sending this signal can be assumed to
+not having implemented PQC algorithms and only smaller keys and
+algorithms need be responded with.
 
 # Terminology
 
@@ -80,8 +88,8 @@ likelihood that a resolver is recent enough to support PQC algorithms.
   
 - PQC: Post Quantum Cryptography is a branch of cryptography being
   developed that is not subject to attacks by quantum computers.  A
-  significant disadvantage of using them is their significant increase
-  in both key size and signature sizes.
+  significant disadvantage with them is the required significant
+  increase in both key size and signature sizes.
 
 ## Requirements notation
 
