@@ -116,7 +116,7 @@ The necessity of this specification depends on a number of assumptions.
    
 # Signaling algorithm support
 
-When a validating resolver actually supports PQC algorithms and also
+When a DNSSEC validating resolver supports PQC algorithms and also
 supports DoX, they can use DoX to transmit requests to an
 authoritative resolver.  If DNSSEC support has been signaled with the
 DO bit, then the parent will need to return significantly more bytes
@@ -124,23 +124,88 @@ when transmitting PQC DNSSEC keys and signatures.
 
 Because this overhead is expensive for both the client and the server,
 this specification defines a EDNS0 extension that allows a client to
-indicate which DNSSEC algorithms they support and can verified.  The
+indicate which DNSSEC algorithms they support and can verify.  The
 server may then choose to send only DNSKEYs and signatures for those
 algorithms, thus reducing the required bandwidth.
 
-Servers supporting this specification MAY choose to only send DNSSEC
-protected records with PQC based algorithms when requests are received
-over a DoX channel.
+Authoritative servers supporting this specification MAY send PQC or
+other algorithm protected resource records only with when requests are
+received over a DoX channel.  Authoritative servers supporting this
+specification MAY send only signatures and keys that the client
+supporting this specification indicated they support, dropping other
+potential records that will not be used by the client.  Note that this
+requires some level of support for separated DNSSEC signing such that
+multiple combinations of isolated DNSKEY sets within a zone will be
+needed to return the right combinations to the right clients.  This is
+similar, but not exactly akin, to a multiple-signer problem.
+
+Validating recursive resolvers supporting this specification SHOULD
+include this EDNS0 option when sending DNS requests over a secured
+transport and with the DO bit set.  Recursive resolvers SHOULD NOT
+include this EDNS0 option when not being sent over a secured
+transport.
+
+When answering client requests over a secured channel with this EDNS0
+option set, recursive resolvers supporting this specification SHOULd
+answer using information available in its cache based on the algorithm
+options specified in the EDNS0 set.  Recursive resolvers answering
+clients without this EDNS0 option present SHOULD respond with all
+relevant answers and signatures from its cache.  Recursive resolvers
+answering queries from clients without sufficient information in its
+cache MAY choose to include the algorithms specified in the client
+request, but MUST only include algorithms that it can validate itself.
 
 ## EDNS0 option definition
 
-TBD
 
-ordering???
+   This document uses an Extended Mechanism for DNS (EDNS0) [RFC6891]
+   option to include algorithm support information.
+   The option is structured as follows:
+   
+   1. Algorithms are inserted as a integer pairs, with the first being
+      the RRTYPE of the algorithm being specified (16 bits in length)
+      followed by the algorithm being supported for that RRTYPE (8
+      bits in length).
+   2. The OPTION-LENGTH can be calculated based on the length of the
+      EDNS0 packet length needed.  Note that the OPTION-LENGTH will be
+      an odd number when an odd number of algorithm pairs are inserted
+      I.E., implementations MUST NOT expect this EDNS0 option to be
+      16-bit word aligned in length.
+   3. The OPTION-CODE should be set to TBD.
+
+``` text
+                                                1   1   1   1   1   1
+        0   1   2   3   4   5   6   7   8   9   0   1   2   3   4   5
+      +---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+
+   0: |                            OPTION-CODE                        |
+      +---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+
+   2: |                           OPTION-LENGTH                       |
+      +---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+
+   4: | RRTYPE1                                                       |
+      +---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+
+   6: | RRTYPE1 Algorithm                 / RRTYPE2 (byte 1)          /
+      +---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+
+   8: / RRTYPE2 (byte 2)                  / RRTYPE2 Algorithm         /
+      +---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+
+  10: / ...                                                           /
+      +---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+
+```
+
+TBD: should we consider preference ordering???
+
+TBD: should we be wise and use 16 bits for algorithm numbers, to
+support future work where longer than 8-bit values may be required?
+It would make byte-boundary alignments better too.
 
 # Effects On Caching
 
-This 
+One issue with multiple algorithm signing of a zone relates to what a
+client resolver keeps in its cache, especially when multiple
+authoritative servers may not be properly synchronized in signatures
+they distribute from different algorithm sets.  Generally, all
+authoritative servers in a zone SHOULD implement identical
+implementations of this specification and should be configured to
+respond to clients in the same way.
 
 # Examples
 
