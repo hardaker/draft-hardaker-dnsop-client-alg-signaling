@@ -1,9 +1,9 @@
 ---
 title: "DNS Client Algorithm Support Signaling"
 abbrev: "DNS Client Algorithm Support Signaling"
-category: standard
+category: std
 
-docname: draft-hardaker-dnsop-client-alg-signaling
+docname: draft-hardaker-dnsop-client-alg-signaling-latest
 submissiontype: IETF
 consensus: true
 v: 3
@@ -22,7 +22,7 @@ venue:
 
 author:
   -
-    fullname: Wes Hardaker 
+    fullname: Wes Hardaker
     organization: Google, Inc.
     email: ietf@hardakers.net
   -
@@ -35,24 +35,32 @@ author:
     email: sschmieg@google.com
 
 normative:
+  RFC2119:
+  RFC6891:
+  RFC9539:
 
 informative:
 
 --- abstract
 
-DNSSEC validating resolvers have no secured mechanism for signaling
-which signing algorithms it can verify.  Thus, DNSSEC authoritative
-zones are left to sign with and transmit signatures for potentially
-multiple algorithms at once.  This is creates wasteful bandwidth even
-when using DNSSEC algorithms with small keys and signatures,
-frequently causing fallback to more latent transport protocols.  This
-will become even more problematic when Post Quantum Cryptography (PQC)
-algorithms are in use, especially with clients that are unable to
-verify PQC signatures yet.  This document proposes a mechanism for
-secure signaling of supported algorithms when delivered over a secured
-transport, such as DNS over TLS (DoT). Implementations not sending
-this signal can be assumed to not having implemented PQC algorithms
-and only smaller keys and algorithms need be responded with. 
+DNSSEC validating resolvers have no integrity protecting mechanism for
+signaling which signing algorithms it can verify.  Thus, DNSSEC
+authoritative zones need to sign with and transmit signatures for
+potentially multiple algorithms at once.  This results in wasted
+bandwidth even when DNSSEC algorithms with small keys and signatures
+are in use.  This will become even more problematic when Post Quantum
+Cryptography (PQC) algorithms are in use, especially with clients that
+are unable to verify PQC signatures yet.  Transmitting larger keys and
+signatures results in wasted bandwidth and frequently causes clients
+to fallback to session-based and more latent transport protocols.
+
+This document defines a DNSSEC Algorithm Preferred Preference Encoding
+Record (DAPPER) EDNS0 mechanism for secure signaling of supported
+algorithms when delivered over a secured transport, such as DNS over
+TLS (DoT). Furthermore, this document specifies that client
+implementations not sending this signal can be assumed to not having
+implemented PQC algorithms and DNS servers may choose to respond with
+only smaller keys and algorithms.
 
 --- middle
 
@@ -60,21 +68,26 @@ and only smaller keys and algorithms need be responded with.
 
 (ed: this matches the abstract exactly at this point)
 
-DNSSEC validating resolvers have no secured mechanism for signaling
-which signing algorithms it can verify.  Thus, DNSSEC authoritative
-zones are left to sign with and transmit signatures for potentially
-multiple algorithms at once.  This is creates wasteful bandwidth even
-when using DNSSEC algorithms with small keys and signatures,
-frequently causing fallback to more latent transport protocols.  This
-will become even more problematic when Post Quantum Cryptography (PQC)
-algorithms are in use, especially with clients that are unable to
-verify PQC signatures yet.
+DNSSEC validating resolvers have no integrity protecting mechanism for
+signaling which signing algorithms it can verify.  Thus, DNSSEC
+authoritative zones need to sign with and transmit signatures for
+potentially multiple algorithms at once.  This results in wasted
+bandwidth even when DNSSEC algorithms with small keys and signatures
+are in use.  This will become even more problematic when Post Quantum
+Cryptography (PQC) algorithms are in use, especially with clients that
+are unable to verify PQC signatures yet.  Transmitting larger keys and
+signatures results in wasted bandwidth and frequently causes clients
+to fallback to session-based and more latent transport protocols.
 
-This document proposes a mechanism for secure signaling of supported
+This document defines a DNSSEC Algorithm Preferred Preference Encoding
+Record (DAPPER) EDNS0 mechanism for secure signaling of supported
 algorithms when delivered over a secured transport, such as DNS over
-TLS (DoT). Implementations not sending this signal can be assumed to
-not having implemented PQC algorithms and only smaller keys and
-algorithms need be responded with.
+TLS (DoT). Furthermore, this document specifies that client
+implementations not sending this signal can be assumed to not having
+implemented PQC algorithms and DNS servers may choose to respond with
+only smaller keys and algorithms.
+
+\[DAPPER is a touch long, but ...  it works so well!!\]
 
 # Terminology
 
@@ -85,7 +98,7 @@ algorithms need be responded with.
   modification by a machine-in-the-middle.  These transports include
   DNS over TLS, DNS over DTLS, DNS over QUIC, and DNS over HTTPS.
   Collectively they are referred to as DoX in this document.
-  
+
 - PQC: Post Quantum Cryptography is a branch of cryptography being
   developed that is not subject to attacks by quantum computers.  A
   significant disadvantage with them is the required significant
@@ -108,13 +121,17 @@ The necessity of this specification depends on a number of assumptions.
 2. Most DNSSEC validating resolvers will need significant updates in
    order to support new PQC or other algorithms.
 3. Resolvers can now, or will soon, be able to support DoX to
-   authoritative servers {{?RFC9539}}.
-4. Eventually there may be multiple PQC algorithms, each requiring
-   large keys and signatures, which compounds this problem further.
+   authoritative servers {{RFC9539}}.
+4. In the future there may be multiple PQC algorithms, each requiring
+   large keys and signatures, further compounding these problems.
 5. Some authoritative servers, at least, can support sending different
-   responses containing different algorithms.
-   
+   responses containing different algorithms either by generating
+   signed copies of a zone containing multiple signature sets, or when
+   performing live signing.
+
 # Signaling algorithm support
+
+\[A lot more work is needed to fill holes in this section.\]
 
 When a DNSSEC validating resolver supports PQC algorithms and also
 supports DoX, they can use DoX to transmit requests to an
@@ -129,39 +146,42 @@ server may then choose to send only DNSKEYs and signatures for those
 algorithms, thus reducing the required bandwidth.
 
 Authoritative servers supporting this specification MAY send PQC or
-other algorithm protected resource records only with when requests are
-received over a DoX channel.  Authoritative servers supporting this
-specification MAY send only signatures and keys that the client
-supporting this specification indicated they support, dropping other
-potential records that will not be used by the client.  Note that this
-requires some level of support for separated DNSSEC signing such that
-multiple combinations of isolated DNSKEY sets within a zone will be
-needed to return the right combinations to the right clients.  This is
-similar, but not exactly akin, to a multiple-signer problem.
+other algorithm DNSKEY and RRSIGs when the request was received over a
+DoX channel and contains a DAPPER EDNS0 option.  Authoritative servers
+supporting this specification MAY send only signatures and keys that
+the DAPPER client indicated they support, dropping other potential
+records that will not be used by the client.
+
+Note that this requires some level of support for separated DNSSEC
+signing such that multiple combinations of isolated DNSKEY sets within
+a zone will be needed to return the right combinations to the right
+clients.  This is similar, but not exactly akin, to a multiple-signer
+problem.
 
 Validating recursive resolvers supporting this specification SHOULD
-include this EDNS0 option when sending DNS requests over a secured
-transport and with the DO bit set.  Recursive resolvers SHOULD NOT
-include this EDNS0 option when not being sent over a secured
+include the DAPPER EDNS0 option when sending DNS requests over a
+secured transport and with the DO bit set.  Recursive resolvers SHOULD
+NOT include the DAPPER EDNS0 option when not being sent over a secured
 transport.
 
-When answering client requests over a secured channel with this EDNS0
-option set, recursive resolvers supporting this specification SHOULd
-answer using information available in its cache based on the algorithm
-options specified in the EDNS0 set.  Recursive resolvers answering
-clients without this EDNS0 option present SHOULD respond with all
-relevant answers and signatures from its cache.  Recursive resolvers
-answering queries from clients without sufficient information in its
-cache MAY choose to include the algorithms specified in the client
-request, but MUST only include algorithms that it can validate itself.
+When answering client requests over a secured channel with the DAPPER
+EDNS0 option set, recursive resolvers supporting this specification
+SHOULD answer using information available in its cache based on the
+algorithm options specified in the EDNS0 set.  Recursive resolvers
+answering clients without this EDNS0 option present SHOULD respond
+with all relevant answers and signatures from its cache.  Recursive
+resolvers answering queries from clients without sufficient
+information in its cache MAY choose to include the algorithms
+specified in the client request, but MUST only include algorithms that
+it can validate itself.
 
-## EDNS0 option definition
+## DNSSEC Algorithm Preferred Preference Encoding Record EDNS0 option format
 
+   This document uses an Extended Mechanism for DNS (EDNS0)
+   {{RFC6891}} option to include DNSSEC Algorithm Preferred Preference
+   Encoding Record (DAPPER) information.  The option is structured as
+   follows:
 
-   This document uses an Extended Mechanism for DNS (EDNS0) [RFC6891]
-   option to include algorithm support information.
-   The option is structured as follows:
-   
    1. Algorithms are inserted as a integer pairs, with the first being
       the RRTYPE of the algorithm being specified (16 bits in length)
       followed by the algorithm being supported for that RRTYPE (8
@@ -223,18 +243,19 @@ containing both signatures in all responses.
 
 For clients transmitting requests over unprotected DNS channels (DNS
 over UDP or DNS over TCP), or even protected channels (DoX), but not
-including this EDNS0 extension, the authoritative server can choose to
-return zone data, keys and signatures for only the ECDSAP256SHA256
-algorithm.  This greatly decreases the operational bandwidth burden of
-the client and the server if we assume clients not supporting this
-specification also do not support PQC algorithms.
+including a DAPPER EDNS0 extension, the authoritative server can
+choose to return zone data, keys and signatures for only the
+ECDSAP256SHA256 algorithm.  This greatly decreases the operational
+bandwidth burden of the client and the server if we assume clients not
+supporting this specification also do not support PQC algorithms.
 
 ## Both clients and servers supporting this specification
 
-If a client transmits its requests over DoX and includes this EDNS0
-extension with algorithms RSASHA256, ECDSAP256SHA256, MTL-ML-DSA-44, and
-ML-DSA-44 indicated, the authoritative server may now choose to send zone
-data signed by only ML-DSA-44 rather than all available keys and signatures.
+If a client transmits its requests over DoX and includes a DAPPER
+EDNS0 extension with algorithms RSASHA256, ECDSAP256SHA256,
+MTL-ML-DSA-44, and ML-DSA-44 indicated, the authoritative server may
+now choose to send zone data signed by only ML-DSA-44 rather than all
+available keys and signatures.
 
 # Operational Considerations
 
@@ -242,13 +263,11 @@ Because DoX channels themselves have significant overhead, especially
 when they are also using PQC algorithms, bandwidth usage will actually
 increase without ensuring session resumption is in use.  Thus, using
 the techniques in this document for sending a single request and then
-closing the connection is NOT RECOMMENDED.
-
- 
+closing the session is NOT RECOMMENDED.
 
 # Security Considerations
 
-
+TBD
 
 # IANA Considerations
 
