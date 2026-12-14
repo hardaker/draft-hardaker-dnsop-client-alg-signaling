@@ -56,8 +56,9 @@ to fallback to session-based and more latent transport protocols.
 
 This document defines a DNSSEC Algorithm Preferred Preference Encoding
 Record (DAPPER) EDNS0 mechanism for secure signaling of supported
-algorithms when delivered over a secured transport, such as DNS over
-TLS (DoT). Furthermore, this document specifies that client
+algorithms (specifically DNSKEY and DS record algorithms) when
+delivered over a secured transport, such as DNS over TLS
+(DoT). Furthermore, this document specifies that client
 implementations not sending this signal can be assumed to not having
 implemented PQC algorithms and DNS servers may choose to respond with
 only smaller keys and algorithms.
@@ -81,8 +82,9 @@ to fallback to session-based and more latent transport protocols.
 
 This document defines a DNSSEC Algorithm Preferred Preference Encoding
 Record (DAPPER) EDNS0 mechanism for secure signaling of supported
-algorithms when delivered over a secured transport, such as DNS over
-TLS (DoT). Furthermore, this document specifies that client
+algorithms (specifically DNSKEY and DS record algorithms) when
+delivered over a secured transport, such as DNS over TLS
+(DoT). Furthermore, this document specifies that client
 implementations not sending this signal can be assumed to not having
 implemented PQC algorithms and DNS servers may choose to respond with
 only smaller keys and algorithms.
@@ -137,26 +139,27 @@ When a DNSSEC validating resolver supports PQC algorithms and also
 supports DoX, they can use DoX to transmit requests to an
 authoritative resolver.  If DNSSEC support has been signaled with the
 DO bit, then the parent will need to return significantly more bytes
-when transmitting PQC DNSSEC keys and signatures.
+when transmitting PQC DNSSEC keys, DS records and signatures.
 
 Because this overhead is expensive for both the client and the server,
 this specification defines a EDNS0 extension that allows a client to
 indicate which DNSSEC algorithms they support and can verify.  The
-server may then choose to send only DNSKEYs and signatures for those
-algorithms, thus reducing the required bandwidth.
+server may then choose to send only DNSKEYs, DS records and signatures
+for those algorithms, thus reducing the required bandwidth.
 
 Authoritative servers supporting this specification MAY send PQC or
-other algorithm DNSKEY and RRSIGs when the request was received over a
-DoX channel and contains a DAPPER EDNS0 option.  Authoritative servers
-supporting this specification MAY send only signatures and keys that
-the DAPPER client indicated they support, dropping other potential
-records that will not be used by the client.
+other algorithm DNSKEY, DS and RRSIGs when the request was received
+over a DoX channel and contains a DAPPER EDNS0 option.  Authoritative
+servers supporting this specification MAY send only DNSKEYs, DS
+records, and signatures that the DAPPER client indicated they
+support, dropping other potential records that will not be used by the
+client.
 
 Note that this requires some level of support for separated DNSSEC
-signing such that multiple combinations of isolated DNSKEY sets within
-a zone will be needed to return the right combinations to the right
-clients.  This is similar, but not exactly akin, to a multiple-signer
-problem.
+signing such that multiple combinations of isolated DNSKEY and DS sets
+within a zone will be needed to return the right combinations to the
+right clients.  This is similar, but not exactly akin, to a
+multiple-signer problem.
 
 Validating recursive resolvers supporting this specification SHOULD
 include the DAPPER EDNS0 option when sending DNS requests over a
@@ -244,10 +247,11 @@ containing both signatures in all responses.
 For clients transmitting requests over unprotected DNS channels (DNS
 over UDP or DNS over TCP), or even protected channels (DoX), but not
 including a DAPPER EDNS0 extension, the authoritative server can
-choose to return zone data, keys and signatures for only the
-ECDSAP256SHA256 algorithm.  This greatly decreases the operational
-bandwidth burden of the client and the server if we assume clients not
-supporting this specification also do not support PQC algorithms.
+choose to return zone data, DNSKEYs, DS records and signatures for
+only the ECDSAP256SHA256 algorithm.  This greatly decreases the
+operational bandwidth burden of the client and the server if we assume
+clients not supporting this specification also do not support PQC
+algorithms.
 
 ## Both clients and servers supporting this specification
 
